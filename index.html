@@ -79,6 +79,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 .side{position:sticky;top:20px}
 .nowmain{grid-template-columns:auto 1fr;align-items:end}
 }
+.nowwx{font-size:17px;font-weight:600;margin-top:12px}
+.credit{max-width:1100px;margin:0 auto;padding:4px 20px 28px;font-size:13px;color:var(--muted)}
+.credit a{color:inherit}
 </style>
 </head>
 <body>
@@ -97,7 +100,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
     <div class="nowtop"><span id="nowWhere"></span><span class="pill">Perkiraan</span></div>
     <div class="nowmain">
       <div><div class="nowlabel">Sekarang</div><div class="nowword" id="nowWord">...</div></div>
-      <div><div class="nowact" id="nowAct"></div><div class="nowdet" id="nowDet"></div></div>
+      <div><div class="nowact" id="nowAct"></div><div class="nowdet" id="nowDet"></div><div class="nowwx" id="nowWx"></div></div>
     </div>
   </section>
   <section class="panel" style="order:3">
@@ -139,6 +142,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
   </section>
 </div>
 </main>
+<footer class="credit">Data cuaca oleh <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Pola kepadatan adalah perkiraan umum, bukan data real-time.</footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -167,7 +171,8 @@ const jalan = {
 };
 function setTicker(city){
   const st = status(city);
-  tickerKey = (city || '') + '|' + st.lvl;
+  const info = wxInfo(city);
+  tickerKey = tkey(city, st, info);
   const t = $('ttrack'); t.innerHTML = '';
   const add = (title, text) => { const sp = document.createElement('span'); const b = document.createElement('b'); b.textContent = title + ' '; sp.appendChild(b); sp.appendChild(document.createTextNode(text)); t.appendChild(sp); };
   const lab = $('tlabel');
@@ -183,8 +188,9 @@ function setTicker(city){
     list.forEach(([k, v]) => add((st.lvl === 'padat' ? 'Hindari ' : 'Waspada ') + k + ':', v.join(', ')));
     add('Saran:', st.action + ' ' + st.detail);
   }
+  if(info && info.tip) add('Cuaca:', info.tip);
   t.style.animationDuration = Math.max(25, Math.round(t.scrollWidth / 70)) + 's';
-  curCity = city; document.querySelectorAll('#cities button').forEach(x => { const on = (x.dataset.city || '') === (city || ''); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); renderRoads(); renderChart();
+  curCity = city; document.querySelectorAll('#cities button').forEach(x => { const on = (x.dataset.city || '') === (city || ''); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); renderRoads(); loadWx(city); renderChart();
 }
 let curCity = null, mode = null;
 const WD = [10,8,6,6,10,22,50,85,92,70,50,48,55,52,50,58,72,92,95,78,55,38,25,15];
@@ -197,6 +203,42 @@ function nowIn(city){
   return { h:parseInt(g('hour'),10), m:parseInt(g('minute'),10), we:['Sat','Sun'].includes(g('weekday')), label: zone === 'Asia/Makassar' ? 'WITA' : 'WIB' };
 }
 let tickerKey = '';
+let wx = null, wxLoading = null;
+const tkey = (city, st, info) => (city || '') + '|' + st.lvl + '|' + (info ? info.key : '');
+const wxLabel = c => c === 0 ? 'Cerah' : c <= 2 ? 'Cerah berawan' : c === 3 ? 'Berawan' : (c === 45 || c === 48) ? 'Berkabut' : (c >= 51 && c <= 57) ? 'Gerimis' : ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) ? 'Hujan' : c >= 95 ? 'Badai petir' : 'Berawan';
+function wxFor(city){ return wx && !wx.fail && wx.city === (city || 'Jakarta') ? wx : null; }
+function wxInfo(city){
+  const w = wxFor(city);
+  if(!w) return null;
+  const raining = (w.code >= 51 && w.code <= 67) || (w.code >= 80 && w.code <= 82) || w.code >= 95 || w.precip > 0;
+  const storm = w.code >= 95, soon = w.prob >= 60, hot = w.feels >= 35;
+  let tip = '';
+  if(storm) tip = 'Badai petir: kurangi kecepatan, nyalakan lampu, dan hindari genangan.';
+  else if(raining) tip = 'Sedang hujan: tambah waktu perjalanan dan jaga jarak aman.';
+  else if(soon) tip = 'Hujan kemungkinan turun: siapkan jas hujan dan tambah waktu perjalanan.';
+  else if(hot) tip = 'Udara panas: bawa air minum dan istirahat bila lelah.';
+  return { tip, key: storm ? 's' : raining ? 'r' : soon ? 'p' : hot ? 'h' : '' };
+}
+async function loadWx(city){
+  const key = city || 'Jakarta';
+  if(wxLoading === key || (wx && wx.city === key && Date.now() - wx.ts < 600000)) return;
+  wxLoading = key;
+  const c = cities[key];
+  try{
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c[0] + '&longitude=' + c[1] + '&current=temperature_2m,apparent_temperature,precipitation,weather_code&hourly=precipitation_probability&forecast_days=2&timezone=auto', { signal: ctl.signal });
+    clearTimeout(to);
+    if(!r.ok) throw new Error('http');
+    const d = await r.json();
+    let i = d.hourly.time.indexOf(d.current.time.slice(0, 13) + ':00'); if(i < 0) i = 0;
+    const pr = d.hourly.precipitation_probability;
+    wx = { city: key, t: Math.round(d.current.temperature_2m), feels: Math.round(d.current.apparent_temperature), precip: d.current.precipitation || 0, code: d.current.weather_code, prob: Math.max(pr[i] || 0, pr[i + 1] || 0), ts: Date.now() };
+  }catch(e){
+    wx = { city: key, fail: true, ts: Date.now() - 540000 };
+  }
+  if(wxLoading === key) wxLoading = null;
+  renderNow(); renderChart();
+}
 const pad = x => String(x).padStart(2, '0');
 function dur(m){ const h = Math.floor(m / 60), r = m % 60; return h > 0 ? (r ? h + ' j ' + r + ' mnt' : h + ' j') : r + ' mnt'; }
 function status(city){
@@ -233,11 +275,13 @@ function renderNow(){
   $('nowWhere').textContent = 'Pukul ' + pad(st.n.h) + '.' + pad(st.n.m) + ' ' + st.n.label + (curCity ? ', ' + curCity : '');
   $('nowWord').textContent = { padat:'Padat', ramai:'Ramai', lancar:'Lancar' }[st.lvl];
   $('nowAct').textContent = st.action;
-  $('nowDet').textContent = st.detail;
+  const w = wxFor(curCity), info = wxInfo(curCity), failed = wx && wx.fail && wx.city === (curCity || 'Jakarta');
+  $('nowDet').textContent = st.detail + (info && info.tip ? ' ' + info.tip : '');
+  $('nowWx').textContent = w ? (curCity ? '' : 'Jakarta: ') + 'Suhu ' + w.t + '°C, terasa ' + w.feels + '°C. ' + wxLabel(w.code) + ', peluang hujan ' + w.prob + '%.' : failed ? 'Cuaca tidak tersedia saat ini.' : 'Memuat cuaca...';
 }
 function renderChart(){
   const st0 = status(curCity);
-  if(((curCity || '') + '|' + st0.lvl) !== tickerKey){ setTicker(curCity); return; }
+  if(tkey(curCity, st0, wxInfo(curCity)) !== tickerKey){ setTicker(curCity); return; }
   renderNow();
   const n = st0.n;
   if(!mode) mode = n.we ? 'we' : 'wd';
@@ -254,61 +298,4 @@ function renderChart(){
     const isNow = today && i === n.h;
     svg += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="2" fill="' + col + '"' + (isNow ? ' stroke="currentColor" stroke-width="2.5"' : '') + '/>';
     if(i % 3 === 0) svg += '<text x="' + (x + bw/2) + '" y="168" text-anchor="middle" font-size="11" style="fill:var(--muted)">' + pad(i) + '</text>';
-    if(isNow) svg += '<text x="' + Math.min(Math.max(x + bw/2, 32), W - 32) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">sekarang</text>';
-  }
-  svg += '<line x1="8" y1="' + base + '" x2="' + (W-8) + '" y2="' + base + '" style="stroke:var(--line)"/>';
-  svg += '<text x="' + (W/2) + '" y="185" text-anchor="middle" font-size="10" style="fill:var(--muted)">jam, waktu setempat</text></svg>';
-  $('svgwrap').innerHTML = svg;
-  $('advice').textContent = 'Grafik menampilkan pola ' + (mode === 'we' ? 'akhir pekan' : 'hari kerja') + '.';
-}
-function renderRoads(){
-  const box = $('roads'); box.innerHTML = '';
-  if(!curCity){ const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Pilih kota di bagian Pantau kota untuk melihat daftar jalannya di sini.'; box.appendChild(p); return; }
-  jalan[curCity].forEach(r => {
-    const b = document.createElement('button');
-    b.textContent = r;
-    b.onclick = () => window.open('https://www.google.com/maps/search/' + encodeURIComponent(r.replace(/\s*\(.*?\)/, '') + ', ' + curCity) + '/data=!5m1!1e1', '_blank', 'noopener');
-    box.appendChild(b);
-  });
-}
-$('tWd').onclick = () => { mode = 'wd'; renderChart(); };
-$('tWe').onclick = () => { mode = 'we'; renderChart(); };
-setInterval(renderChart, 60000);
-
-const allBtn = document.createElement('button');
-allBtn.className = 'wide'; allBtn.dataset.city = ''; allBtn.textContent = 'Semua kota';
-allBtn.onclick = () => setTicker(null);
-$('cities').appendChild(allBtn);
-$('tpause').onclick = () => {
-  const t = document.querySelector('.ticker'), on = t.classList.toggle('paused');
-  $('tpause').textContent = on ? 'Putar' : 'Jeda';
-  $('tpause').setAttribute('aria-pressed', on);
-};
-setTicker(null);
-
-function locate(ok){
-  $('msg').textContent = '';
-  if(!navigator.geolocation){ $('msg').textContent = 'Browser ini tidak mendukung lokasi.'; return; }
-  navigator.geolocation.getCurrentPosition(
-    p => ok(p.coords.latitude.toFixed(6), p.coords.longitude.toFixed(6)),
-    () => { $('msg').textContent = 'Izin lokasi ditolak. Izinkan lokasi di browser, atau pilih kota di bawah.'; },
-    { enableHighAccuracy:true, timeout:10000 }
-  );
-}
-
-$('near').onclick = () => locate((lat, lng) => window.open(trafficUrl(lat, lng, 14), '_blank', 'noopener'));
-
-$('route').onclick = () => {
-  const to = $('to').value.trim(), from = $('from').value.trim();
-  if(!to){ $('msg').textContent = 'Isi tujuan dulu.'; return; }
-  const open = origin => {
-    let u = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(to);
-    if(origin) u += '&origin=' + encodeURIComponent(origin);
-    window.open(u, '_blank', 'noopener');
-  };
-  if(from) open(from);
-  else locate((lat, lng) => open(lat + ',' + lng));
-};
-</script>
-</body>
-</html>
+    if(isNow) svg += '<
