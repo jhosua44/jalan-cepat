@@ -24,6 +24,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
 .cities{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .note{font-size:13px;color:var(--muted);margin:0}
 #msg{font-size:14px;color:#CF3427;min-height:1em;margin:0}
+.ticker{display:flex;align-items:stretch;background:#2B2F33;color:#fff}
+.tlabel{background:var(--amber);color:#2B2F33;font-weight:600;padding:10px 12px;white-space:nowrap;font-size:14px;z-index:1}
+.twrap{overflow:hidden;flex:1;display:flex;align-items:center}
+.ttrack{flex:none;white-space:nowrap;padding-left:100%;animation:run 40s linear infinite;font-size:15px}
+.ttrack span{margin-right:48px}
+.ttrack b{color:var(--amber)}
+.ticker:hover .ttrack,.ticker:focus-within .ttrack{animation-play-state:paused}
+@keyframes run{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.ttrack{animation:none;padding:8px 12px;white-space:normal}.ttrack span{display:block;margin:0 0 4px}}
+.cities .wide{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -31,6 +41,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
   <h1>Jalan Cepat Gratis</h1>
   <p>Lalu lintas real-time langsung dari Google Maps</p>
 </header>
+<div class="ticker" role="region" aria-label="Jalan yang biasanya padat" tabindex="0">
+  <span class="tlabel" id="tlabel">Biasanya padat</span>
+  <div class="twrap"><div class="ttrack" id="ttrack"></div></div>
+</div>
 <main>
   <section>
     <h2>Macet di sekitar saya</h2>
@@ -56,6 +70,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
   <section>
     <h2>Pantau kota</h2>
     <div class="cities" id="cities"></div>
+    <p class="note">Teks berjalan di atas berisi jalan yang umumnya padat saat jam sibuk, bukan data real-time. Kondisi sebenarnya ada di peta Google yang terbuka saat Anda memilih kota.</p>
   </section>
 </main>
 
@@ -70,9 +85,38 @@ const cities = {
 Object.entries(cities).forEach(([name, c]) => {
   const b = document.createElement('button');
   b.textContent = name;
-  b.onclick = () => window.open(trafficUrl(c[0], c[1], 12), '_blank', 'noopener');
+  b.onclick = () => { setTicker(name); window.open(trafficUrl(c[0], c[1], 12), '_blank', 'noopener'); };
   $('cities').appendChild(b);
 });
+
+const jalan = {
+  'Jakarta':['Jl. Jend. Gatot Subroto','Jl. Jend. Sudirman dan MH Thamrin','Tol Dalam Kota arah Cawang','Jl. TB Simatupang','Jl. HR Rasuna Said','Jl. S. Parman dan Slipi'],
+  'Bandung':['Jl. Pasteur','Jl. Soekarno-Hatta','Jl. Dago dan Cihampelas (akhir pekan)','Jl. Asia Afrika','Jl. Kiaracondong'],
+  'Semarang':['Jl. Kaligawe','Jl. Pemuda','Jl. Setiabudi, Banyumanik','Jl. Siliwangi'],
+  'Yogyakarta':['Ring Road Utara, Condongcatur','Jl. Malioboro dan sekitarnya','Jl. Laksda Adisucipto','Jl. Kaliurang','Jl. Godean'],
+  'Surabaya':['Jl. Ahmad Yani','Jl. Mayjen Sungkono','Jl. Raya Darmo','Jl. Margomulyo, Tandes','Jl. Raya Waru, arah Sidoarjo'],
+  'Denpasar':['Jl. Teuku Umar','Jl. Imam Bonjol','Jl. By Pass Ngurah Rai','Jl. Sunset Road','Jl. Gatot Subroto'],
+  'Medan':['Jl. Gatot Subroto','Jl. Sisingamangaraja','Jl. Jend. Sudirman','Jl. Setia Budi','Jl. Katamso'],
+  'Makassar':['Jl. Perintis Kemerdekaan','Jl. AP Pettarani','Jl. Urip Sumoharjo','Jl. Sultan Alauddin','Jl. Veteran']
+};
+function setTicker(city){
+  const t = $('ttrack'); t.innerHTML = '';
+  const add = (title, text) => { const sp = document.createElement('span'); const b = document.createElement('b'); b.textContent = title + ' '; sp.appendChild(b); sp.appendChild(document.createTextNode(text)); t.appendChild(sp); };
+  if(city){
+    $('tlabel').textContent = 'Hindari di ' + city;
+    add(city + ':', jalan[city].join(', '));
+    add('Jam sibuk:', 'sekitar 06.30 sampai 09.00 dan 16.30 sampai 19.30');
+  } else {
+    $('tlabel').textContent = 'Biasanya padat';
+    Object.entries(jalan).forEach(([k, v]) => add(k + ':', v.join(', ')));
+  }
+  t.style.animationDuration = Math.max(25, Math.round(t.scrollWidth / 70)) + 's';
+}
+const allBtn = document.createElement('button');
+allBtn.className = 'wide'; allBtn.textContent = 'Tampilkan semua kota di teks berjalan';
+allBtn.onclick = () => setTicker(null);
+$('cities').appendChild(allBtn);
+setTicker(null);
 
 function locate(ok){
   $('msg').textContent = '';
