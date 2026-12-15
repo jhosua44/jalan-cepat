@@ -30,9 +30,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
 .ttrack{flex:none;white-space:nowrap;padding-left:100%;animation:run 40s linear infinite;font-size:15px}
 .ttrack span{margin-right:48px}
 .ttrack b{color:var(--amber)}
-.ticker:hover .ttrack,.ticker:focus-within .ttrack{animation-play-state:paused}
+.ticker.paused .ttrack{animation-play-state:paused}
+.tpause{background:#2B2F33;color:#fff;border:0;border-left:1px solid #555;border-radius:0;padding:0 14px;font-size:14px;z-index:1}
 @keyframes run{to{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){.ttrack{animation:none;padding:8px 12px;white-space:normal}.ttrack span{display:block;margin:0 0 4px}}
 .cities .wide{grid-column:1/-1}
 </style>
 </head>
@@ -41,9 +41,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
   <h1>Jalan Cepat Gratis</h1>
   <p>Lalu lintas real-time langsung dari Google Maps</p>
 </header>
-<div class="ticker" role="region" aria-label="Jalan yang biasanya padat" tabindex="0">
+<div class="ticker" role="region" aria-label="Jalan yang biasanya padat">
   <span class="tlabel" id="tlabel">Biasanya padat</span>
   <div class="twrap"><div class="ttrack" id="ttrack"></div></div>
+  <button class="tpause" id="tpause" aria-pressed="false">Jeda</button>
 </div>
 <main>
   <section>
@@ -116,6 +117,11 @@ const allBtn = document.createElement('button');
 allBtn.className = 'wide'; allBtn.textContent = 'Tampilkan semua kota di teks berjalan';
 allBtn.onclick = () => setTicker(null);
 $('cities').appendChild(allBtn);
+$('tpause').onclick = () => {
+  const t = document.querySelector('.ticker'), on = t.classList.toggle('paused');
+  $('tpause').textContent = on ? 'Putar' : 'Jeda';
+  $('tpause').setAttribute('aria-pressed', on);
+};
 setTicker(null);
 
 function locate(ok){
