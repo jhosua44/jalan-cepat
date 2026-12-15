@@ -40,6 +40,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
 #advice{margin:0;font-weight:600;font-size:15px}
 .chips{display:grid;grid-template-columns:1fr;gap:8px}
 .chips button{text-align:left;font-weight:400;font-size:15px;padding:11px 12px}
+.now{border:0;padding:18px;gap:4px;color:#fff}
+.now.lv-padat{background:#CF3427}
+.now.lv-ramai{background:#E9A400;color:#2B2F33}
+.now.lv-lancar{background:#1E8A4C}
+.nowtop{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}
+.pill{border:1.5px solid currentColor;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.nowlabel{font-size:16px;margin-top:6px;opacity:.9}
+.nowword{font:700 64px/1 'Barlow Condensed','Arial Narrow',sans-serif}
+.nowact{font-size:20px;font-weight:600;margin-top:6px}
+.nowdet{font-size:16px}
+.tlabel.lv-padat{background:#CF3427;color:#fff}
+.tlabel.lv-ramai{background:#E9A400;color:#2B2F33}
+.tlabel.lv-lancar{background:#1E8A4C;color:#fff}
 </style>
 </head>
 <body>
@@ -53,6 +66,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
   <button class="tpause" id="tpause" aria-pressed="false">Jeda</button>
 </div>
 <main>
+  <section id="now" class="now lv-lancar" aria-live="polite">
+    <div class="nowtop"><span id="nowWhere"></span><span class="pill">Perkiraan</span></div>
+    <div class="nowlabel">Sekarang</div>
+    <div class="nowword" id="nowWord">...</div>
+    <div class="nowact" id="nowAct"></div>
+    <div class="nowdet" id="nowDet"></div>
+  </section>
   <section>
     <h2>Perkiraan kepadatan hari ini</h2>
     <div class="note" id="clock"></div>
@@ -120,15 +140,22 @@ const jalan = {
   'Makassar':['Jl. Perintis Kemerdekaan','Jl. AP Pettarani','Jl. Urip Sumoharjo','Jl. Sultan Alauddin','Jl. Veteran']
 };
 function setTicker(city){
+  const st = status(city);
+  tickerKey = (city || '') + '|' + st.lvl;
   const t = $('ttrack'); t.innerHTML = '';
   const add = (title, text) => { const sp = document.createElement('span'); const b = document.createElement('b'); b.textContent = title + ' '; sp.appendChild(b); sp.appendChild(document.createTextNode(text)); t.appendChild(sp); };
-  if(city){
-    $('tlabel').textContent = 'Hindari di ' + city;
-    add(city + ':', jalan[city].join(', '));
-    add('Jam sibuk:', 'sekitar 06.30 sampai 09.00 dan 16.30 sampai 19.30');
+  const lab = $('tlabel');
+  lab.className = 'tlabel lv-' + st.lvl;
+  if(st.lvl === 'lancar'){
+    lab.textContent = 'Lancar';
+    add('Sekarang:', 'kondisi umumnya lancar' + (city ? ' di ' + city : '') + '.');
+    add('Saran:', st.action + ' ' + st.detail);
+    add('Catatan:', 'ini perkiraan, cek peta Google sebelum berangkat.');
   } else {
-    $('tlabel').textContent = 'Biasanya padat';
-    Object.entries(jalan).forEach(([k, v]) => add(k + ':', v.join(', ')));
+    lab.textContent = st.lvl === 'padat' ? 'Jam sibuk' : 'Mulai ramai';
+    const list = city ? [[city, jalan[city]]] : Object.entries(jalan);
+    list.forEach(([k, v]) => add((st.lvl === 'padat' ? 'Hindari ' : 'Waspada ') + k + ':', v.join(', ')));
+    add('Saran:', st.action + ' ' + st.detail);
   }
   t.style.animationDuration = Math.max(25, Math.round(t.scrollWidth / 70)) + 's';
   curCity = city; renderRoads(); renderChart();
@@ -143,20 +170,61 @@ function nowIn(city){
   const g = t => (parts.find(x => x.type === t) || {}).value;
   return { h:parseInt(g('hour'),10), m:parseInt(g('minute'),10), we:['Sat','Sun'].includes(g('weekday')), label: zone === 'Asia/Makassar' ? 'WITA' : 'WIB' };
 }
+let tickerKey = '';
+const pad = x => String(x).padStart(2, '0');
+function dur(m){ const h = Math.floor(m / 60), r = m % 60; return h > 0 ? (r ? h + ' j ' + r + ' mnt' : h + ' j') : r + ' mnt'; }
+function status(city){
+  const n = nowIn(city), prof = n.we ? WE : WD, cur = n.h * 60 + n.m;
+  const v = prof[n.h] + (prof[(n.h + 1) % 24] - prof[n.h]) * n.m / 60;
+  const lvl = v >= 70 ? 'padat' : v >= 40 ? 'ramai' : 'lancar';
+  const next = pred => { for(let i = 1; i <= 24; i++){ const hh = (n.h + i) % 24; if(pred(prof[hh])) return { hh, mins: (hh * 60 - cur + 1440) % 1440 || 1440 }; } return null; };
+  const when = x => x ? 'sekitar pukul ' + pad(x.hh) + '.00 (' + dur(x.mins) + ' lagi)' : '';
+  let action, detail;
+  if(lvl === 'padat'){
+    const x = next(q => q < 70);
+    action = 'Jika bisa, tunda keberangkatan.';
+    detail = x ? 'Biasanya mulai mereda ' + when(x) + '.' : 'Pilih rute alternatif.';
+  } else if(lvl === 'ramai'){
+    if(prof[(n.h + 1) % 24] > v){
+      const x = next(q => q >= 70);
+      action = 'Berangkat sekarang, sebelum makin padat.';
+      detail = x ? 'Jam sibuk mulai ' + when(x) + '.' : '';
+    } else {
+      const x = next(q => q >= 70);
+      action = 'Mulai mereda, cukup baik untuk berangkat.';
+      detail = x ? 'Jam sibuk berikutnya mulai ' + when(x) + '.' : '';
+    }
+  } else {
+    const x = next(q => q >= 70);
+    action = 'Waktu yang baik untuk berangkat.';
+    detail = x ? 'Jam sibuk berikutnya mulai ' + when(x) + '.' : '';
+  }
+  return { n, v, lvl, action, detail };
+}
+function renderNow(){
+  const st = status(curCity);
+  $('now').className = 'now lv-' + st.lvl;
+  $('nowWhere').textContent = 'Pukul ' + pad(st.n.h) + '.' + pad(st.n.m) + ' ' + st.n.label + (curCity ? ', ' + curCity : '');
+  $('nowWord').textContent = { padat:'Padat', ramai:'Ramai', lancar:'Lancar' }[st.lvl];
+  $('nowAct').textContent = st.action;
+  $('nowDet').textContent = st.detail;
+}
 function renderChart(){
-  const n = nowIn(curCity);
+  const st0 = status(curCity);
+  if(((curCity || '') + '|' + st0.lvl) !== tickerKey){ setTicker(curCity); return; }
+  renderNow();
+  const n = st0.n;
   if(!mode) mode = n.we ? 'we' : 'wd';
   const prof = mode === 'we' ? WE : WD;
   $('tWd').classList.toggle('on', mode === 'wd'); $('tWe').classList.toggle('on', mode === 'we');
   $('tWd').setAttribute('aria-pressed', mode === 'wd'); $('tWe').setAttribute('aria-pressed', mode === 'we');
-  const pad = x => String(x).padStart(2,'0');
   $('clock').textContent = 'Sekarang pukul ' + pad(n.h) + '.' + pad(n.m) + ' ' + n.label + (curCity ? ' di ' + curCity : '') + ' (' + (n.we ? 'akhir pekan' : 'hari kerja') + ')';
   const W = 480, base = 150, bw = 15, gap = 4.5, x0 = 12;
   const today = (mode === 'we') === n.we;
   let svg = '<svg viewBox="0 0 ' + W + ' 190" role="img" aria-label="Grafik perkiraan kepadatan per jam" style="width:100%;height:auto;color:var(--ink)">';
   for(let i = 0; i < 24; i++){
-    const v = prof[i], h = Math.max(3, v * 1.15), x = x0 + i * (bw + gap), y = base - h;
-    const col = v >= 70 ? '#CF3427' : v >= 40 ? '#E9A400' : '#1E8A4C';
+    const val = prof[i], h = Math.max(3, val * 1.15), x = x0 + i * (bw + gap), y = base - h;
+    const col = val >= 70 ? '#CF3427' : val >= 40 ? '#E9A400' : '#1E8A4C';
     const isNow = today && i === n.h;
     svg += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="2" fill="' + col + '"' + (isNow ? ' stroke="currentColor" stroke-width="2.5"' : '') + '/>';
     if(i % 3 === 0) svg += '<text x="' + (x + bw/2) + '" y="168" text-anchor="middle" font-size="11" style="fill:var(--muted)">' + pad(i) + '</text>';
@@ -165,13 +233,7 @@ function renderChart(){
   svg += '<line x1="8" y1="' + base + '" x2="' + (W-8) + '" y2="' + base + '" style="stroke:var(--line)"/>';
   svg += '<text x="' + (W/2) + '" y="185" text-anchor="middle" font-size="10" style="fill:var(--muted)">jam, waktu setempat</text></svg>';
   $('svgwrap').innerHTML = svg;
-  const v = prof[n.h] + (prof[(n.h + 1) % 24] - prof[n.h]) * n.m / 60;
-  const lvl = v >= 70 ? 'padat' : v >= 40 ? 'ramai' : 'lancar';
-  let txt = 'Pola ' + (mode === 'we' ? 'akhir pekan' : 'hari kerja') + ': jam ini umumnya ' + lvl + '.';
-  if(lvl !== 'lancar'){
-    for(let i = 1; i <= 24; i++){ if(prof[(n.h + i) % 24] < 40){ txt += ' Biasanya mulai lebih lancar sekitar pukul ' + pad((n.h + i) % 24) + '.00.'; break; } }
-  }
-  $('advice').textContent = txt;
+  $('advice').textContent = 'Grafik menampilkan pola ' + (mode === 'we' ? 'akhir pekan' : 'hari kerja') + '.';
 }
 function renderRoads(){
   const box = $('roads'); box.innerHTML = '';
