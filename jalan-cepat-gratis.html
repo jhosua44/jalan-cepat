@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jalan Cepat Gratis - Lalu lintas Google Maps</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--sign:#0F5B3C;--paper:#F6F7F3;--ink:#2B2F33;--amber:#E9A400;--card:#fff;--line:#D9DCD4;--muted:#5E656B}
+@media (prefers-color-scheme:dark){:root{--paper:#16191B;--ink:#ECEEE9;--card:#1F2326;--line:#32383C;--muted:#9AA2A8;--sign:#14764D}}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Barlow',system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+header{background:var(--sign);color:#fff;padding:14px 18px;border-bottom:4px solid var(--amber)}
+header h1{margin:0;font:700 30px 'Barlow Condensed','Arial Narrow',sans-serif}
+header p{margin:2px 0 0;opacity:.85;font-size:14px}
+main{max-width:560px;margin:0 auto;padding:18px;display:flex;flex-direction:column;gap:18px}
+section{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px}
+h2{margin:0;font:700 24px 'Barlow Condensed','Arial Narrow',sans-serif}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+input{width:100%;padding:12px;font:inherit;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:inherit}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:6px;border:1.5px solid var(--line);background:var(--card);color:inherit;padding:12px}
+button.primary{background:var(--sign);color:#fff;border-color:var(--sign);font-size:19px;padding:16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+.cities{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.note{font-size:13px;color:var(--muted);margin:0}
+#msg{font-size:14px;color:#CF3427;min-height:1em;margin:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Jalan Cepat Gratis</h1>
+  <p>Lalu lintas real-time langsung dari Google Maps</p>
+</header>
+<main>
+  <section>
+    <h2>Macet di sekitar saya</h2>
+    <button class="primary" id="near">Lihat lalu lintas di lokasi saya</button>
+    <p id="msg" aria-live="polite"></p>
+    <p class="note">Google Maps terbuka dengan lapisan Traffic sudah menyala: hijau lancar, oranye ramai, merah padat.</p>
+  </section>
+
+  <section>
+    <h2>Rute tercepat sekarang</h2>
+    <div>
+      <label for="from">Dari (kosongkan untuk lokasi saya)</label>
+      <input id="from" type="text" placeholder="Contoh: Bandara Soekarno-Hatta">
+    </div>
+    <div>
+      <label for="to">Tujuan</label>
+      <input id="to" type="text" placeholder="Contoh: Stasiun Gambir, Jakarta">
+    </div>
+    <button class="primary" id="route">Buka rute di Google Maps</button>
+    <p class="note">Google menampilkan rute alternatif beserta estimasi waktu yang sudah memperhitungkan macet saat ini.</p>
+  </section>
+
+  <section>
+    <h2>Pantau kota</h2>
+    <div class="cities" id="cities"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const trafficUrl = (lat, lng, z) => 'https://www.google.com/maps/@' + lat + ',' + lng + ',' + z + 'z/data=!5m1!1e1';
+const cities = {
+  'Jakarta':[-6.2088,106.8456], 'Bandung':[-6.9175,107.6191], 'Semarang':[-6.9667,110.4167],
+  'Yogyakarta':[-7.7956,110.3695], 'Surabaya':[-7.2575,112.7521], 'Denpasar':[-8.6705,115.2126],
+  'Medan':[3.5952,98.6722], 'Makassar':[-5.1477,119.4327]
+};
+Object.entries(cities).forEach(([name, c]) => {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => window.open(trafficUrl(c[0], c[1], 12), '_blank', 'noopener');
+  $('cities').appendChild(b);
+});
+
+function locate(ok){
+  $('msg').textContent = '';
+  if(!navigator.geolocation){ $('msg').textContent = 'Browser ini tidak mendukung lokasi.'; return; }
+  navigator.geolocation.getCurrentPosition(
+    p => ok(p.coords.latitude.toFixed(6), p.coords.longitude.toFixed(6)),
+    () => { $('msg').textContent = 'Izin lokasi ditolak. Izinkan lokasi di browser, atau pilih kota di bawah.'; },
+    { enableHighAccuracy:true, timeout:10000 }
+  );
+}
+
+$('near').onclick = () => locate((lat, lng) => window.open(trafficUrl(lat, lng, 14), '_blank', 'noopener'));
+
+$('route').onclick = () => {
+  const to = $('to').value.trim(), from = $('from').value.trim();
+  if(!to){ $('msg').textContent = 'Isi tujuan dulu.'; return; }
+  const open = origin => {
+    let u = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(to);
+    if(origin) u += '&origin=' + encodeURIComponent(origin);
+    window.open(u, '_blank', 'noopener');
+  };
+  if(from) open(from);
+  else locate((lat, lng) => open(lat + ',' + lng));
+};
+</script>
+</body>
+</html>
