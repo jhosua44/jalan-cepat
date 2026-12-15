@@ -2,78 +2,106 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jalan Cepat Gratis - Lalu lintas Google Maps</title>
+<meta name="claude:search" content="Panduan lalu lintas untuk kota besar di Indonesia. Menampilkan perkiraan kepadatan jam sibuk hari ini, daftar jalan yang biasanya padat per kota, dan tombol cepat membuka Google Maps dengan lapisan lalu lintas atau rute. Tampilan hijau seperti papan rambu jalan tol.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--sign:#0F5B3C;--paper:#F6F7F3;--ink:#2B2F33;--amber:#E9A400;--card:#fff;--line:#D9DCD4;--muted:#5E656B}
-@media (prefers-color-scheme:dark){:root{--paper:#16191B;--ink:#ECEEE9;--card:#1F2326;--line:#32383C;--muted:#9AA2A8;--sign:#14764D}}
+:root{--sign:#0F5B3C;--amber:#E9A400;--paper:#F3F5F1;--ink:#1F2428;--card:#fff;--line:#D5D9D1;--muted:#566067;--red:#CF3427;--green:#18793F;--err:#B42318;--focus:#0F5B3C;--soft:#EEF1EA;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#121516;--ink:#ECEEE9;--card:#1B1F21;--line:#2E3438;--muted:#9AA2A8;--sign:#14764D;--err:#FF8A7D;--focus:#F2B52A;--soft:#23282B}}
+:root[data-theme="dark"]{--paper:#121516;--ink:#ECEEE9;--card:#1B1F21;--line:#2E3438;--muted:#9AA2A8;--sign:#14764D;--err:#FF8A7D;--focus:#F2B52A;--soft:#23282B}
 *{box-sizing:border-box}
-body{margin:0;font-family:'Barlow',system-ui,sans-serif;background:var(--paper);color:var(--ink)}
-header{background:var(--sign);color:#fff;padding:14px 18px;border-bottom:4px solid var(--amber)}
-header h1{margin:0;font:700 30px 'Barlow Condensed','Arial Narrow',sans-serif}
-header p{margin:2px 0 0;opacity:.85;font-size:14px}
-main{max-width:560px;margin:0 auto;padding:18px;display:flex;flex-direction:column;gap:18px}
-section{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px}
-h2{margin:0;font:700 24px 'Barlow Condensed','Arial Narrow',sans-serif}
-label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
-input{width:100%;padding:12px;font:inherit;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:inherit}
-button{font:inherit;font-weight:600;cursor:pointer;border-radius:6px;border:1.5px solid var(--line);background:var(--card);color:inherit;padding:12px}
-button.primary{background:var(--sign);color:#fff;border-color:var(--sign);font-size:19px;padding:16px}
-button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
-.cities{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.note{font-size:13px;color:var(--muted);margin:0}
-#msg{font-size:14px;color:#CF3427;min-height:1em;margin:0}
-.ticker{display:flex;align-items:stretch;background:#2B2F33;color:#fff}
-.tlabel{background:var(--amber);color:#2B2F33;font-weight:600;padding:10px 12px;white-space:nowrap;font-size:14px;z-index:1}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font:400 16px/1.5 'Barlow',system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.top{background:var(--sign);color:#fff;border-bottom:4px solid var(--amber)}
+.bar{display:flex;align-items:center;gap:14px;padding-top:16px;padding-bottom:16px}
+.top h1{margin:0;font:700 34px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.01em}
+.top p{margin:4px 0 0;font-size:15px;opacity:.92}
+.grid{display:flex;flex-direction:column;gap:16px;padding-top:20px;padding-bottom:40px}
+.col{display:contents}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:12px}
+h2{margin:0;font:700 26px/1.1 'Barlow Condensed','Arial Narrow',sans-serif}
+.panel>h2{padding-bottom:10px;border-bottom:1px solid var(--line)}
+label{font-weight:600;font-size:15px;display:block;margin-bottom:4px}
+input{width:100%;min-height:48px;padding:10px 12px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:inherit}
+input::placeholder{color:var(--muted)}
+button{font:inherit;font-weight:600;cursor:pointer;min-height:48px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 14px}
+button:hover{background:var(--soft)}
+button.primary{background:var(--sign);color:#fff;border-color:var(--sign);font-size:18px}
+button.primary:hover{filter:brightness(1.12)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.note{font-size:14px;color:var(--muted);margin:0;max-width:62ch}
+#msg{font-size:15px;color:var(--err);min-height:1em;margin:0}
+.ticker{display:flex;align-items:stretch;background:#1F2428;color:#fff}
+.tlabel{background:var(--amber);color:#1F2428;font-weight:600;padding:10px 16px;white-space:nowrap;font-size:15px;z-index:1}
 .twrap{overflow:hidden;flex:1;display:flex;align-items:center}
 .ttrack{flex:none;white-space:nowrap;padding-left:100%;animation:run 40s linear infinite;font-size:15px}
 .ttrack span{margin-right:48px}
 .ttrack b{color:var(--amber)}
 .ticker.paused .ttrack{animation-play-state:paused}
-.tpause{background:#2B2F33;color:#fff;border:0;border-left:1px solid #555;border-radius:0;padding:0 14px;font-size:14px;z-index:1}
+.tpause{background:#1F2428;color:#fff;border:0;border-left:1px solid #4A5157;border-radius:0;padding:0 18px;font-size:14px;z-index:1}
+.tpause:hover{background:#2C3338}
+.tpause:focus-visible{outline-color:#F2B52A;outline-offset:-3px}
 @keyframes run{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.ttrack{animation:none;padding-left:12px}.twrap{overflow-x:auto}}
+.tlabel.lv-padat{background:var(--red);color:#fff}
+.tlabel.lv-ramai{background:var(--amber);color:#1F2428}
+.tlabel.lv-lancar{background:var(--green);color:#fff}
+.now{position:relative;border-radius:6px;padding:30px 32px 28px;color:#fff}
+.now::before{content:"";position:absolute;inset:8px;border:2px solid currentColor;border-radius:3px;opacity:.5;pointer-events:none}
+.now.lv-padat{background:var(--red)}
+.now.lv-ramai{background:var(--amber);color:#1F2428}
+.now.lv-lancar{background:var(--green)}
+.nowtop{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;font-weight:600}
+.pill{border:1.5px solid currentColor;border-radius:99px;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.nowmain{display:grid;gap:6px 40px;margin-top:12px}
+.nowlabel{font-size:16px;opacity:.92}
+.nowword{font:700 clamp(68px,17vw,112px)/.95 'Barlow Condensed','Arial Narrow',sans-serif}
+.nowact{font-size:22px;font-weight:600;line-height:1.25}
+.nowdet{font-size:16px;margin-top:6px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.tabs button{border:0;border-radius:0;min-height:44px;font-size:15px}
+.tabs button+button{border-left:1px solid var(--line)}
+.tabs button.on{background:var(--sign);color:#fff}
+#advice{margin:0;font-weight:600}
+.chips{display:flex;flex-direction:column}
+.chips button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font-weight:400;font-size:16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 4px}
+.chips button:last-child{border-bottom:0}
+.chips button::after{content:"";flex:none;width:8px;height:8px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg)}
+.chips button:hover{background:var(--soft)}
+.cities{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cities .wide{grid-column:1/-1}
-.tabs{display:flex;gap:8px}
-.tabs button{flex:1;padding:9px;font-size:14px}
-.tabs button.on{background:var(--sign);color:#fff;border-color:var(--sign)}
-#advice{margin:0;font-weight:600;font-size:15px}
-.chips{display:grid;grid-template-columns:1fr;gap:8px}
-.chips button{text-align:left;font-weight:400;font-size:15px;padding:11px 12px}
-.now{border:0;padding:18px;gap:4px;color:#fff}
-.now.lv-padat{background:#CF3427}
-.now.lv-ramai{background:#E9A400;color:#2B2F33}
-.now.lv-lancar{background:#1E8A4C}
-.nowtop{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}
-.pill{border:1.5px solid currentColor;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600;white-space:nowrap}
-.nowlabel{font-size:16px;margin-top:6px;opacity:.9}
-.nowword{font:700 64px/1 'Barlow Condensed','Arial Narrow',sans-serif}
-.nowact{font-size:20px;font-weight:600;margin-top:6px}
-.nowdet{font-size:16px}
-.tlabel.lv-padat{background:#CF3427;color:#fff}
-.tlabel.lv-ramai{background:#E9A400;color:#2B2F33}
-.tlabel.lv-lancar{background:#1E8A4C;color:#fff}
+.cities button.on{background:var(--sign);color:#fff;border-color:var(--sign)}
+.stack{display:flex;flex-direction:column;gap:12px}
+@media (min-width:920px){
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start;padding-top:28px}
+.col{display:flex;flex-direction:column;gap:20px}
+.side{position:sticky;top:20px}
+.nowmain{grid-template-columns:auto 1fr;align-items:end}
+}
 </style>
 </head>
 <body>
-<header>
-  <h1>Jalan Cepat Gratis</h1>
-  <p>Lalu lintas real-time langsung dari Google Maps</p>
-</header>
+<header class="top"><div class="wrap bar">
+  <svg width="44" height="44" viewBox="0 0 40 40" aria-hidden="true"><rect x="1.5" y="1.5" width="37" height="37" rx="5" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M14 36L17 4M26 36L23 4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M20 34v-5M20 24v-5M20 14v-5" stroke="#E9A400" stroke-width="2.5" stroke-linecap="round"/></svg>
+  <div><h1>Jalan Cepat Gratis</h1><p>Perkiraan jam sibuk dan jalan pintas ke peta lalu lintas Google Maps</p></div>
+</div></header>
 <div class="ticker" role="region" aria-label="Jalan yang biasanya padat">
   <span class="tlabel" id="tlabel">Biasanya padat</span>
   <div class="twrap"><div class="ttrack" id="ttrack"></div></div>
   <button class="tpause" id="tpause" aria-pressed="false">Jeda</button>
 </div>
-<main>
-  <section id="now" class="now lv-lancar" aria-live="polite">
+<main class="wrap grid">
+<div class="col">
+  <section id="now" class="now lv-lancar" aria-live="polite" style="order:1">
     <div class="nowtop"><span id="nowWhere"></span><span class="pill">Perkiraan</span></div>
-    <div class="nowlabel">Sekarang</div>
-    <div class="nowword" id="nowWord">...</div>
-    <div class="nowact" id="nowAct"></div>
-    <div class="nowdet" id="nowDet"></div>
+    <div class="nowmain">
+      <div><div class="nowlabel">Sekarang</div><div class="nowword" id="nowWord">...</div></div>
+      <div><div class="nowact" id="nowAct"></div><div class="nowdet" id="nowDet"></div></div>
+    </div>
   </section>
-  <section>
+  <section class="panel" style="order:3">
     <h2>Perkiraan kepadatan hari ini</h2>
     <div class="note" id="clock"></div>
     <div class="tabs">
@@ -83,35 +111,34 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
     <div id="svgwrap"></div>
     <p id="advice" aria-live="polite"></p>
     <p class="note">Grafik ini pola umum jam sibuk kota besar di Indonesia: hijau lancar, kuning ramai, merah padat. Sifatnya perkiraan kasar dan bukan data real-time. Kondisi nyata tiap jalan bisa dilihat lewat daftar di bawah, yang membuka peta Google.</p>
+  </section>
+  <section class="panel" style="order:4">
     <h2>Cek langsung per jalan</h2>
     <div class="chips" id="roads"></div>
   </section>
-  <section>
+</div>
+<div class="col side">
+  <section class="panel" style="order:2">
     <h2>Macet di sekitar saya</h2>
     <button class="primary" id="near">Lihat lalu lintas di lokasi saya</button>
     <p id="msg" aria-live="polite"></p>
     <p class="note">Google Maps terbuka dengan lapisan Traffic sudah menyala: hijau lancar, oranye ramai, merah padat.</p>
   </section>
-
-  <section>
+  <section class="panel" style="order:5">
     <h2>Rute tercepat sekarang</h2>
-    <div>
-      <label for="from">Dari (kosongkan untuk lokasi saya)</label>
-      <input id="from" type="text" placeholder="Contoh: Bandara Soekarno-Hatta">
+    <div class="stack">
+      <div><label for="from">Dari (kosongkan untuk lokasi saya)</label><input id="from" type="text" placeholder="Contoh: Bandara Soekarno-Hatta"></div>
+      <div><label for="to">Tujuan</label><input id="to" type="text" placeholder="Contoh: Stasiun Gambir, Jakarta"></div>
+      <button class="primary" id="route">Buka rute di Google Maps</button>
     </div>
-    <div>
-      <label for="to">Tujuan</label>
-      <input id="to" type="text" placeholder="Contoh: Stasiun Gambir, Jakarta">
-    </div>
-    <button class="primary" id="route">Buka rute di Google Maps</button>
     <p class="note">Google menampilkan rute alternatif beserta estimasi waktu yang sudah memperhitungkan macet saat ini.</p>
   </section>
-
-  <section>
+  <section class="panel" style="order:6">
     <h2>Pantau kota</h2>
     <div class="cities" id="cities"></div>
     <p class="note">Teks berjalan di atas berisi jalan yang umumnya padat saat jam sibuk, bukan data real-time. Kondisi sebenarnya ada di peta Google yang terbuka saat Anda memilih kota.</p>
   </section>
+</div>
 </main>
 
 <script>
@@ -124,7 +151,7 @@ const cities = {
 };
 Object.entries(cities).forEach(([name, c]) => {
   const b = document.createElement('button');
-  b.textContent = name;
+  b.textContent = name; b.dataset.city = name;
   b.onclick = () => { setTicker(name); window.open(trafficUrl(c[0], c[1], 12), '_blank', 'noopener'); };
   $('cities').appendChild(b);
 });
@@ -158,7 +185,7 @@ function setTicker(city){
     add('Saran:', st.action + ' ' + st.detail);
   }
   t.style.animationDuration = Math.max(25, Math.round(t.scrollWidth / 70)) + 's';
-  curCity = city; renderRoads(); renderChart();
+  curCity = city; document.querySelectorAll('#cities button').forEach(x => { const on = (x.dataset.city || '') === (city || ''); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); renderRoads(); renderChart();
 }
 let curCity = null, mode = null;
 const WD = [10,8,6,6,10,22,50,85,92,70,50,48,55,52,50,58,72,92,95,78,55,38,25,15];
@@ -224,7 +251,7 @@ function renderChart(){
   let svg = '<svg viewBox="0 0 ' + W + ' 190" role="img" aria-label="Grafik perkiraan kepadatan per jam" style="width:100%;height:auto;color:var(--ink)">';
   for(let i = 0; i < 24; i++){
     const val = prof[i], h = Math.max(3, val * 1.15), x = x0 + i * (bw + gap), y = base - h;
-    const col = val >= 70 ? '#CF3427' : val >= 40 ? '#E9A400' : '#1E8A4C';
+    const col = val >= 70 ? '#CF3427' : val >= 40 ? '#E9A400' : '#18793F';
     const isNow = today && i === n.h;
     svg += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="2" fill="' + col + '"' + (isNow ? ' stroke="currentColor" stroke-width="2.5"' : '') + '/>';
     if(i % 3 === 0) svg += '<text x="' + (x + bw/2) + '" y="168" text-anchor="middle" font-size="11" style="fill:var(--muted)">' + pad(i) + '</text>';
@@ -250,7 +277,7 @@ $('tWe').onclick = () => { mode = 'we'; renderChart(); };
 setInterval(renderChart, 60000);
 
 const allBtn = document.createElement('button');
-allBtn.className = 'wide'; allBtn.textContent = 'Tampilkan semua kota di teks berjalan';
+allBtn.className = 'wide'; allBtn.dataset.city = ''; allBtn.textContent = 'Semua kota';
 allBtn.onclick = () => setTicker(null);
 $('cities').appendChild(allBtn);
 $('tpause').onclick = () => {
