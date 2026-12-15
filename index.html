@@ -40,7 +40,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 .ttrack span{margin-right:48px}
 .ttrack b{color:var(--amber)}
 .ticker.paused .ttrack{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.ttrack{animation:none;padding-left:12px;white-space:normal}}
 .tpause{background:#1F2428;color:#fff;border:0;border-left:1px solid #4A5157;border-radius:0;padding:0 18px;font-size:14px;z-index:1}
 .tpause:hover{background:#2C3338}
 .tpause:focus-visible{outline-color:#F2B52A;outline-offset:-3px}
@@ -90,7 +89,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 <div class="ticker" role="region" aria-label="Jalan yang biasanya padat">
   <span class="tlabel" id="tlabel">Biasanya padat</span>
   <div class="twrap"><div class="ttrack" id="ttrack"></div></div>
-  <button class="tpause" id="tpause">Jeda</button>
+  <button class="tpause" id="tpause" aria-pressed="false">Jeda</button>
 </div>
 <main class="wrap grid">
 <div class="col">
@@ -130,7 +129,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
       <div><label for="from">Dari (kosongkan untuk lokasi saya)</label><input id="from" type="text" placeholder="Contoh: Bandara Soekarno-Hatta"></div>
       <div><label for="to">Tujuan</label><input id="to" type="text" placeholder="Contoh: Stasiun Gambir, Jakarta"></div>
       <button class="primary" id="route">Buka rute di Google Maps</button>
-      <p id="msgRoute" style="font-size:15px;color:var(--err);min-height:1em;margin:0" aria-live="polite"></p>
     </div>
     <p class="note">Google menampilkan rute alternatif beserta estimasi waktu yang sudah memperhitungkan macet saat ini.</p>
   </section>
@@ -196,35 +194,32 @@ function nowIn(city){
   const zone = tzOf[city] || 'Asia/Jakarta';
   const parts = new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
   const g = t => (parts.find(x => x.type === t) || {}).value;
-  const wk = g('weekday');
-  return { h:parseInt(g('hour'),10), m:parseInt(g('minute'),10), wk, we:['Sat','Sun'].includes(wk), label: zone === 'Asia/Makassar' ? 'WITA' : 'WIB' };
+  return { h:parseInt(g('hour'),10), m:parseInt(g('minute'),10), we:['Sat','Sun'].includes(g('weekday')), label: zone === 'Asia/Makassar' ? 'WITA' : 'WIB' };
 }
 let tickerKey = '';
 const pad = x => String(x).padStart(2, '0');
 function dur(m){ const h = Math.floor(m / 60), r = m % 60; return h > 0 ? (r ? h + ' j ' + r + ' mnt' : h + ' j') : r + ' mnt'; }
-const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-// kepadatan pada menit ke-t sejak 00.00 hari ini (t >= 1440 = hari berikutnya), profil mengikuti hari yang tepat
-function valAt(t, wk){
-  const h = Math.floor(t / 60), m = t % 60, d = Math.floor(h / 24);
-  const prof = hh => ['Sat','Sun'].includes(DAYS[(DAYS.indexOf(wk) + Math.floor(hh / 24)) % 7]) ? WE : WD;
-  const a = prof(h)[h % 24], b = prof(h + 1)[(h + 1) % 24];
-  return a + (b - a) * m / 60;
-}
 function status(city){
-  const n = nowIn(city), cur = n.h * 60 + n.m;
-  const v = valAt(cur, n.wk);
+  const n = nowIn(city), prof = n.we ? WE : WD, cur = n.h * 60 + n.m;
+  const v = prof[n.h] + (prof[(n.h + 1) % 24] - prof[n.h]) * n.m / 60;
   const lvl = v >= 70 ? 'padat' : v >= 40 ? 'ramai' : 'lancar';
-  const next = pred => { for(let t = cur + 1; t <= cur + 1440; t++){ if(pred(valAt(t, n.wk))) return { hh: Math.floor((t % 1440) / 60), mm: t % 60, mins: t - cur }; } return null; };
-  const when = x => x ? 'sekitar pukul ' + pad(x.hh) + '.' + pad(x.mm) + ' (' + dur(x.mins) + ' lagi)' : '';
+  const next = pred => { for(let i = 1; i <= 24; i++){ const hh = (n.h + i) % 24; if(pred(prof[hh])) return { hh, mins: (hh * 60 - cur + 1440) % 1440 || 1440 }; } return null; };
+  const when = x => x ? 'sekitar pukul ' + pad(x.hh) + '.00 (' + dur(x.mins) + ' lagi)' : '';
   let action, detail;
   if(lvl === 'padat'){
     const x = next(q => q < 70);
     action = 'Jika bisa, tunda keberangkatan.';
     detail = x ? 'Biasanya mulai mereda ' + when(x) + '.' : 'Pilih rute alternatif.';
   } else if(lvl === 'ramai'){
-    const x = next(q => q >= 70), naik = valAt(cur + 15, n.wk) > v;
-    action = naik ? 'Berangkat sekarang, sebelum makin padat.' : 'Mulai mereda, cukup baik untuk berangkat.';
-    detail = x ? 'Jam sibuk ' + (naik ? '' : 'berikutnya ') + 'mulai ' + when(x) + '.' : '';
+    if(prof[(n.h + 1) % 24] > v){
+      const x = next(q => q >= 70);
+      action = 'Berangkat sekarang, sebelum makin padat.';
+      detail = x ? 'Jam sibuk mulai ' + when(x) + '.' : '';
+    } else {
+      const x = next(q => q >= 70);
+      action = 'Mulai mereda, cukup baik untuk berangkat.';
+      detail = x ? 'Jam sibuk berikutnya mulai ' + when(x) + '.' : '';
+    }
   } else {
     const x = next(q => q >= 70);
     action = 'Waktu yang baik untuk berangkat.';
@@ -283,27 +278,37 @@ setInterval(renderChart, 60000);
 const allBtn = document.createElement('button');
 allBtn.className = 'wide'; allBtn.dataset.city = ''; allBtn.textContent = 'Semua kota';
 allBtn.onclick = () => setTicker(null);
-if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const t = $('ttrack'); t.style.animationDuration = Math.max(25, Math.round(t.scrollWidth / 70)) + 's'; });
 $('cities').appendChild(allBtn);
 $('tpause').onclick = () => {
   const t = document.querySelector('.ticker'), on = t.classList.toggle('paused');
   $('tpause').textContent = on ? 'Putar' : 'Jeda';
+  $('tpause').setAttribute('aria-pressed', on);
 };
 setTicker(null);
 
-$('near').onclick = () => {
-  const w = window.open('', '_blank');
-  const fail = t => { if(w) w.close(); $('msg').textContent = t; };
+function locate(ok){
   $('msg').textContent = '';
-  if(!navigator.geolocation){ fail('Browser ini tidak mendukung lokasi.'); return; }
+  if(!navigator.geolocation){ $('msg').textContent = 'Browser ini tidak mendukung lokasi.'; return; }
   navigator.geolocation.getCurrentPosition(
-    p => { const u = trafficUrl(p.coords.latitude.toFixed(6), p.coords.longitude.toFixed(6), 14); if(w) w.location.href = u; else window.location.href = u; },
-    e => fail(e && e.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi di browser, atau pilih kota di bawah.' : 'Lokasi tidak bisa didapat. Pilih kota di bawah.'),
+    p => ok(p.coords.latitude.toFixed(6), p.coords.longitude.toFixed(6)),
+    () => { $('msg').textContent = 'Izin lokasi ditolak. Izinkan lokasi di browser, atau pilih kota di bawah.'; },
     { enableHighAccuracy:true, timeout:10000 }
   );
-};
+}
+
+$('near').onclick = () => locate((lat, lng) => window.open(trafficUrl(lat, lng, 14), '_blank', 'noopener'));
 
 $('route').onclick = () => {
   const to = $('to').value.trim(), from = $('from').value.trim();
-  if(!to){ $('msgRoute').textContent = 'Isi tujuan dulu.'; return; }
-  $('msgRo
+  if(!to){ $('msg').textContent = 'Isi tujuan dulu.'; return; }
+  const open = origin => {
+    let u = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(to);
+    if(origin) u += '&origin=' + encodeURIComponent(origin);
+    window.open(u, '_blank', 'noopener');
+  };
+  if(from) open(from);
+  else locate((lat, lng) => open(lat + ',' + lng));
+};
+</script>
+</body>
+</html>
