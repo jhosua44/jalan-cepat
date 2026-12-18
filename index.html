@@ -100,48 +100,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 .dls{font-size:14px;color:var(--muted);margin-top:2px}
 #dlList{display:block}
 .dlmore{width:100%;margin-top:10px}
-.dlf{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
-.dlf button{min-height:40px;padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600}
-.dlf button.on{background:var(--sign);color:#fff;border-color:var(--sign)}
-.warn{background:#0E4A8A;color:#fff;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
-.warnh{font:700 26px/1.1 'Barlow Condensed','Arial Narrow',sans-serif}
-.warn p{margin:0;font-size:16px}
-.warn button{align-self:flex-start;background:#fff;color:#0E4A8A;border:0}
-.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.qgrid button{font-size:16px}
-.qitem{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
-.qitem:last-child{border-bottom:0}
-.qitem p{margin:0;font-size:16px;line-height:1.35;flex:1}
-.qitem button{flex:none;min-height:44px}
-.seg{display:flex;gap:8px}
-.seg button{flex:1;min-height:48px}
-.seg button.on{background:#F2B705;border-color:#F2B705;color:#16110A}
-.pfseg{margin-left:auto;min-width:150px}
-.pfseg button{min-height:40px;padding:0 12px;background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
-.pfseg button.on{background:#F2B705;color:#16110A;border-color:#F2B705}
-:root[data-theme="dark"] .top{background:#151A1E}
-:root[data-theme="dark"] button.primary{background:#F2B705;border-color:#F2B705;color:#16110A}
-:root[data-theme="dark"]{--tabon:#F2B705}
-#tabbar{display:none}
-@media (max-width:919px){
-.top p,.top svg{display:none}
-.top h1{font-size:28px}
-body{padding-bottom:88px}
-button{min-height:52px}
-#tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px))}
-#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted);background:none;border:0;border-radius:8px;min-height:56px;padding:4px}
-#tabbar button[aria-current="page"]{color:var(--tabon,#8A5A00)}
-#tabbar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-body[data-tab="now"] main section:not([data-tab="now"]),body[data-tab="road"] main section:not([data-tab="road"]),body[data-tab="find"] main section:not([data-tab="find"]),body[data-tab="set"] main section:not([data-tab="set"]){display:none!important}
-}
 </style>
-<script>try{var p=localStorage.getItem("jcTheme")||"dark";document.documentElement.setAttribute("data-theme",p==="auto"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):p)}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
 </head>
 <body>
 <header class="top"><div class="wrap bar">
   <svg width="44" height="44" viewBox="0 0 40 40" aria-hidden="true"><rect x="1.5" y="1.5" width="37" height="37" rx="5" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M14 36L17 4M26 36L23 4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M20 34v-5M20 24v-5M20 14v-5" stroke="#E9A400" stroke-width="2.5" stroke-linecap="round"/></svg>
   <div><h1>Jalan Cepat Gratis</h1><p>Perkiraan jam sibuk dan jalan pintas ke peta lalu lintas Google Maps</p></div>
-  <div class="seg pfseg" role="group" aria-label="Profil kendaraan"><button data-pf="motor" aria-pressed="true">Motor</button><button data-pf="mobil" aria-pressed="false">Mobil</button></div>
 </div></header>
 <div class="ticker" role="region" aria-label="Jalan yang biasanya padat">
   <span class="tlabel" id="tlabel">Biasanya padat</span>
@@ -150,14 +114,14 @@ body[data-tab="now"] main section:not([data-tab="now"]),body[data-tab="road"] ma
 </div>
 <main class="wrap grid">
 <div class="col">
-  <section data-tab="now" id="now" class="now lv-lancar" aria-live="polite" style="order:1">
+  <section id="now" class="now lv-lancar" aria-live="polite" style="order:1">
     <div class="nowtop"><span id="nowWhere"></span><span class="pill">Perkiraan</span></div>
     <div class="nowmain">
       <div><div class="nowlabel">Sekarang</div><div class="nowword" id="nowWord">...</div></div>
       <div><div class="nowact" id="nowAct"></div><div class="nowdet" id="nowDet"></div><div class="nowwx" id="nowWx"></div></div>
     </div>
   </section>
-  <section class="panel" data-tab="now" style="order:3">
+  <section class="panel" style="order:3">
     <h2>Perkiraan kepadatan hari ini</h2>
     <div class="note" id="clock"></div>
     <div class="tabs">
@@ -168,25 +132,20 @@ body[data-tab="now"] main section:not([data-tab="now"]),body[data-tab="road"] ma
     <p id="advice" aria-live="polite"></p>
     <p class="note">Grafik ini pola umum jam sibuk kota besar di Indonesia: hijau lancar, kuning ramai, merah padat. Sifatnya perkiraan kasar dan bukan data real-time. Kondisi nyata tiap jalan bisa dilihat lewat daftar di bawah, yang membuka peta Google.</p>
   </section>
-  <section class="panel" data-tab="road" style="order:4">
+  <section class="panel" style="order:4">
     <h2>Cek langsung per jalan</h2>
     <div class="chips" id="roads"></div>
   </section>
 </div>
 <div class="col side">
-  <section class="panel" data-tab="now" style="order:2">
+  <section class="panel" style="order:2">
     <h2>Macet di sekitar saya</h2>
     <button class="primary" id="near">Lihat lalu lintas di lokasi saya</button>
     <p class="note">Di peta Google, panel Kemacetan menampilkan daftar pelambatan dan lama keterlambatan tiap jalan, dengan data real-time.</p>
     <p id="msg" aria-live="polite"></p>
     <p class="note">Google Maps terbuka dengan lapisan Traffic sudah menyala: hijau lancar, oranye ramai, merah padat.</p>
   </section>
-  <section data-tab="now" id="floodWarn" class="warn" style="order:1;display:none" role="alert">
-    <div class="warnh">Peringatan banjir</div>
-    <p id="floodTxt"></p>
-    <button id="floodGo">Lihat titik banjir</button>
-  </section>
-  <section class="panel" data-tab="road" id="dl" style="order:2" aria-live="polite">
+  <section class="panel" id="dl" style="order:2" aria-live="polite">
     <h2>Pelambatan di setiap jalan</h2>
     <div id="dlKeyBox">
       <p class="note">Daftar ini diambil dari TomTom Traffic (real-time, gratis, tanpa kartu kredit). Daftar di developer.tomtom.com, buat API key, lalu tempel di bawah. Kunci hanya disimpan di browser Anda.</p>
@@ -198,12 +157,11 @@ body[data-tab="now"] main section:not([data-tab="now"]),body[data-tab="road"] ma
       <p class="note" id="dlCity"></p>
       <button class="primary" id="dlGo">Muat pelambatan jalan</button>
       <p class="note" id="dlStatus"></p>
-      <div class="dlf" id="dlFilters"></div>
       <div id="dlList"></div>
       <p class="note">Ketuk satu baris untuk melihat lokasinya di peta Google. <button id="dlReset" style="border:0;background:none;padding:0;font-size:14px;text-decoration:underline;color:var(--muted)">Ganti kunci</button></p>
     </div>
   </section>
-  <section class="panel" data-tab="now" id="aq" style="order:2" aria-live="polite">
+  <section class="panel" id="aq" style="order:2" aria-live="polite">
     <h2>Kualitas udara di area ini</h2>
     <p class="note" id="aqSub">Memuat...</p>
     <div class="aqval"><span id="aqNum">-</span><span id="aqCat"></span></div>
@@ -213,7 +171,7 @@ body[data-tab="now"] main section:not([data-tab="now"]),body[data-tab="road"] ma
     <p id="aqTip"></p>
     <p class="note">Indeks Standar Pencemar Udara (ISPU). <a href="https://iku.menlhk.go.id/aqms/" target="_blank" rel="noopener">Pelajari lebih lanjut</a>. Ini perkiraan dari model, bukan hasil stasiun resmi.</p>
   </section>
-  <section class="panel" data-tab="find" style="order:5">
+  <section class="panel" style="order:5">
     <h2>Rute tercepat sekarang</h2>
     <div class="stack">
       <div><label for="from">Dari (kosongkan untuk lokasi saya)</label><input id="from" type="text" placeholder="Contoh: Bandara Soekarno-Hatta"></div>
@@ -222,33 +180,13 @@ body[data-tab="now"] main section:not([data-tab="now"]),body[data-tab="road"] ma
     </div>
     <p class="note">Google menampilkan rute alternatif beserta estimasi waktu yang sudah memperhitungkan macet saat ini.</p>
   </section>
-  <section class="panel" data-tab="set" style="order:6">
+  <section class="panel" style="order:6">
     <h2>Pantau kota</h2>
     <div class="cities" id="cities"></div>
     <p class="note">Teks berjalan di atas berisi jalan yang umumnya padat saat jam sibuk, bukan data real-time. Kondisi sebenarnya ada di peta Google yang terbuka saat Anda memilih kota.</p>
   </section>
 </div>
-  <section class="panel" data-tab="find" id="qk" style="order:4">
-    <h2>Cari cepat di sekitar saya</h2>
-    <p class="note">Ketuk untuk membuka hasilnya di Google Maps, di dekat lokasi Anda. Cara ini jalan di semua HP, tanpa Ask Maps.</p>
-    <div class="qgrid" id="qGrid"></div>
-    <h2 style="margin-top:14px">Pertanyaan untuk asisten AI</h2>
-    <p class="note">Salin, lalu tempel di Ask Maps jika ada di Google Maps Anda, atau di aplikasi Gemini. Ketersediaan Ask Maps berbeda tiap negara dan perangkat.</p>
-    <div id="qList"></div>
-  </section>
-  <section class="panel" data-tab="set" style="order:7">
-    <h2>Pengaturan</h2>
-    <div><p class="note" style="margin:0 0 6px">Tampilan layar</p><div class="seg" id="themeSeg"><button data-v="dark">Gelap</button><button data-v="light">Terang</button><button data-v="auto">Otomatis</button></div></div>
-    <div><p class="note" style="margin:0 0 6px">Profil kendaraan</p><div class="seg"><button data-pf="motor">Motor</button><button data-pf="mobil">Mobil</button></div></div>
-    <p class="note">Pengaturan tersimpan di HP ini. Pilih kota di bawah untuk mengganti area.</p>
-  </section>
 </main>
-<nav id="tabbar" aria-label="Navigasi utama">
-<button data-tab="now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Sekarang</button>
-<button data-tab="road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L5 21M16 3l3 18M12 5v3M12 11v3M12 17v3"/></svg>Jalan</button>
-<button data-tab="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg>Cari</button>
-<button data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Atur</button>
-</nav>
 <footer class="credit">Data cuaca dan kualitas udara oleh <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (kualitas udara dari model atmosfer CAMS Copernicus). Data pelambatan jalan oleh TomTom Traffic. Pola kepadatan adalah perkiraan umum, bukan data real-time.</footer>
 
 <script>
@@ -262,7 +200,7 @@ const cities = {
 Object.entries(cities).forEach(([name, c]) => {
   const b = document.createElement('button');
   b.textContent = name; b.dataset.city = name;
-  b.onclick = () => { setTicker(name); setTab('now'); window.open(trafficUrl(c[0], c[1], 12), '_blank', 'noopener'); };
+  b.onclick = () => { setTicker(name); window.open(trafficUrl(c[0], c[1], 12), '_blank', 'noopener'); };
   $('cities').appendChild(b);
 });
 
@@ -271,4 +209,76 @@ const jalan = {
   'Bandung':['Jl. Pasteur','Jl. Soekarno-Hatta','Jl. Dago dan Cihampelas (akhir pekan)','Jl. Asia Afrika','Jl. Kiaracondong'],
   'Semarang':['Jl. Kaligawe','Jl. Pemuda','Jl. Setiabudi, Banyumanik','Jl. Siliwangi'],
   'Yogyakarta':['Ring Road Utara, Condongcatur','Jl. Malioboro dan sekitarnya','Jl. Laksda Adisucipto','Jl. Kaliurang','Jl. Godean'],
-  'Surabaya':['Jl. Ahmad Yan
+  'Surabaya':['Jl. Ahmad Yani','Jl. Mayjen Sungkono','Jl. Raya Darmo','Jl. Margomulyo, Tandes','Jl. Raya Waru, arah Sidoarjo'],
+  'Denpasar':['Jl. Teuku Umar','Jl. Imam Bonjol','Jl. By Pass Ngurah Rai','Jl. Sunset Road','Jl. Gatot Subroto'],
+  'Medan':['Jl. Gatot Subroto','Jl. Sisingamangaraja','Jl. Jend. Sudirman','Jl. Setia Budi','Jl. Katamso'],
+  'Makassar':['Jl. Perintis Kemerdekaan','Jl. AP Pettarani','Jl. Urip Sumoharjo','Jl. Sultan Alauddin','Jl. Veteran']
+};
+function setTicker(city){
+  const st = status(city);
+  const info = wxInfo(city);
+  tickerKey = tkey(city, st, info);
+  const t = $('ttrack'); t.innerHTML = '';
+  const add = (title, text) => { const sp = document.createElement('span'); const b = document.createElement('b'); b.textContent = title + ' '; sp.appendChild(b); sp.appendChild(document.createTextNode(text)); t.appendChild(sp); };
+  const lab = $('tlabel');
+  lab.className = 'tlabel lv-' + st.lvl;
+  if(st.lvl === 'lancar'){
+    lab.textContent = 'Lancar';
+    add('Sekarang:', 'kondisi umumnya lancar' + (city ? ' di ' + city : '') + '.');
+    add('Saran:', st.action + ' ' + st.detail);
+    add('Catatan:', 'ini perkiraan, cek peta Google sebelum berangkat.');
+  } else {
+    lab.textContent = st.lvl === 'padat' ? 'Jam sibuk' : 'Mulai ramai';
+    const list = city ? [[city, jalan[city]]] : Object.entries(jalan);
+    list.forEach(([k, v]) => add((st.lvl === 'padat' ? 'Hindari ' : 'Waspada ') + k + ':', v.join(', ')));
+    add('Saran:', st.action + ' ' + st.detail);
+  }
+  if(info && info.tip) add('Cuaca:', info.tip);
+  t.style.animationDuration = Math.max(25, Math.round(t.scrollWidth / 70)) + 's';
+  curCity = city; document.querySelectorAll('#cities button').forEach(x => { const on = (x.dataset.city || '') === (city || ''); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); renderRoads(); loadWx(city); loadAq(city); renderChart();
+}
+let curCity = null, mode = null;
+const WD = [10,8,6,6,10,22,50,85,92,70,50,48,55,52,50,58,72,92,95,78,55,38,25,15];
+const WE = [12,8,6,6,8,14,25,35,48,58,65,68,70,68,66,68,72,78,80,75,62,48,32,20];
+const tzOf = {'Denpasar':'Asia/Makassar','Makassar':'Asia/Makassar'};
+function nowIn(city){
+  const zone = tzOf[city] || 'Asia/Jakarta';
+  const parts = new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+  const g = t => (parts.find(x => x.type === t) || {}).value;
+  return { h:parseInt(g('hour'),10), m:parseInt(g('minute'),10), we:['Sat','Sun'].includes(g('weekday')), label: zone === 'Asia/Makassar' ? 'WITA' : 'WIB' };
+}
+let tickerKey = '';
+let dl = null, dlBusy = false, dlSig = '', dlShow = 30;
+const dlClean = v => (v || '').replace(/["“”]/g, '').trim();
+const DL_CAT = {0:'Gangguan',1:'Kecelakaan',2:'Kabut',3:'Kondisi berbahaya',4:'Hujan',5:'Es',6:'Pelambatan',7:'Lajur ditutup',8:'Jalan ditutup',9:'Pekerjaan jalan',10:'Angin kencang',11:'Banjir',14:'Kendaraan mogok'};
+const DL_MAG = {1:'ringan',2:'sedang',3:'berat'};
+function tkKey(){ try{ return localStorage.getItem('tomtomKey') || ''; }catch(e){ return ''; } }
+function tkSave(v){ try{ if(v) localStorage.setItem('tomtomKey', v); else localStorage.removeItem('tomtomKey'); }catch(e){} }
+async function loadDelays(force){
+  const key = tkKey(), city = curCity || 'Jakarta';
+  if(!key){ renderDelays(); return; }
+  if(dlBusy) return;
+  if(dl && dl.city === city && !dl.err && Date.now() - dl.ts < (force ? 60000 : 180000)){ renderDelays(); return; }
+  dlBusy = true; $('dlGo').disabled = true; $('dlStatus').textContent = 'Memuat data TomTom...';
+  const c = cities[city], d = 0.2;
+  const bbox = [c[1] - d, c[0] - d, c[1] + d, c[0] + d].map(x => x.toFixed(4)).join(',');
+  const fields = '{incidents{geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,from,to,length,delay,roadNumbers,timeValidity}}}';
+  try{
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
+    const r = await fetch('https://api.tomtom.com/traffic/services/5/incidentDetails?key=' + encodeURIComponent(key) + '&bbox=' + bbox + '&fields=' + encodeURIComponent(fields) + '&timeValidityFilter=present', { signal: ctl.signal });
+    clearTimeout(to);
+    if(r.status === 401 || r.status === 403) throw new Error('key');
+    if(r.status === 429) throw new Error('limit');
+    if(!r.ok) throw new Error('net');
+    const j = await r.json();
+    const items = (j.incidents || []).map(x => {
+      const p = x.properties || {}; let pt = null, q = x.geometry && x.geometry.coordinates;
+      if(q){ while(Array.isArray(q[0])) q = q[0]; pt = [q[1], q[0]]; }
+      return { cat: p.iconCategory, mag: p.magnitudeOfDelay, from: p.from, to: p.to, len: p.length, delay: p.delay, roads: p.roadNumbers || [], pt };
+    });
+    items.sort((a, b) => (b.delay || 0) - (a.delay || 0) || (b.len || 0) - (a.len || 0));
+    dl = { city, items, ts: Date.now() }; dlShow = 30;
+  }catch(e){
+    dl = { city, err: (e.message === 'key' || e.message === 'limit') ? e.message : 'net', ts: Date.now() };
+  }
+  dlBusy = false; $('dlGo').disabled = false; re
