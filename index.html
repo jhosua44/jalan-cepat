@@ -107,6 +107,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 .warnh{font:700 26px/1.1 'Barlow Condensed','Arial Narrow',sans-serif}
 .warn p{margin:0;font-size:16px}
 .warn button{align-self:flex-start;background:#fff;color:#0E4A8A;border:0}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qgrid button{font-size:16px}
+.qitem{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.qitem:last-child{border-bottom:0}
+.qitem p{margin:0;font-size:16px;line-height:1.35;flex:1}
+.qitem button{flex:none;min-height:44px}
 </style>
 </head>
 <body>
@@ -199,6 +205,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
     <p class="note">Teks berjalan di atas berisi jalan yang umumnya padat saat jam sibuk, bukan data real-time. Kondisi sebenarnya ada di peta Google yang terbuka saat Anda memilih kota.</p>
   </section>
 </div>
+  <section class="panel" id="qk" style="order:4">
+    <h2>Cari cepat di sekitar saya</h2>
+    <p class="note">Ketuk untuk membuka hasilnya di Google Maps, di dekat lokasi Anda. Cara ini jalan di semua HP, tanpa Ask Maps.</p>
+    <div class="qgrid" id="qGrid"></div>
+    <h2 style="margin-top:14px">Pertanyaan untuk asisten AI</h2>
+    <p class="note">Salin, lalu tempel di Ask Maps jika ada di Google Maps Anda, atau di aplikasi Gemini. Ketersediaan Ask Maps berbeda tiap negara dan perangkat.</p>
+    <div id="qList"></div>
+  </section>
 </main>
 <footer class="credit">Data cuaca dan kualitas udara oleh <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (kualitas udara dari model atmosfer CAMS Copernicus). Data pelambatan jalan oleh TomTom Traffic. Pola kepadatan adalah perkiraan umum, bukan data real-time.</footer>
 
@@ -361,6 +375,24 @@ function renderDelays(){
     list.appendChild(m);
   }
 }
+const QK = [['SPBU','SPBU terdekat'],['Rest area','rest area terdekat'],['Rumah makan 24 jam','rumah makan buka 24 jam terdekat'],['Bengkel dan tambal ban','bengkel tambal ban terdekat'],['Parkir mobil','parkir mobil terdekat'],['Musala','musala terdekat'],['ATM','ATM terdekat'],['Rumah sakit','rumah sakit terdekat']];
+const QA = ['Cari SPBU terdekat yang punya toilet bersih dan musala, dan mudah dijangkau dari arah saya sekarang tanpa putar balik jauh.','Di mana rest area atau tempat istirahat terdekat yang aman untuk parkir mobil dan buka sekarang?','Bengkel atau tambal ban terdekat yang buka sekarang dan tidak terlalu ramai.','Rumah makan terdekat yang buka 24 jam, punya parkir luas, dan harganya terjangkau.','Dari lokasi saya ke (tujuan Anda), jalan mana yang sebaiknya saya hindari sekarang karena macet atau banjir?'];
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){ try{ const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return !!ok; }catch(e2){ return false; } }
+}
+QK.forEach(k => {
+  const b = document.createElement('button'); b.textContent = k[0];
+  b.onclick = () => window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k[1]), '_blank', 'noopener');
+  $('qGrid').appendChild(b);
+});
+QA.forEach(q => {
+  const row = document.createElement('div'); row.className = 'qitem';
+  const t = document.createElement('p'); t.textContent = q;
+  const b = document.createElement('button'); b.textContent = 'Salin';
+  b.onclick = async () => { const ok = await copyText(q); b.textContent = ok ? 'Tersalin' : 'Gagal, salin manual'; setTimeout(() => { b.textContent = 'Salin'; }, 2000); };
+  row.appendChild(t); row.appendChild(b); $('qList').appendChild(row);
+});
 $('floodGo').onclick = () => { dlFilter = 'banjir'; dlShow = 30; dlSig = ''; renderDelays(); $('dl').scrollIntoView(); };
 $('dlSave').onclick = () => {
   const v = $('dlKey').value.trim();
