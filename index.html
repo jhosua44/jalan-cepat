@@ -100,6 +100,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 .dls{font-size:14px;color:var(--muted);margin-top:2px}
 #dlList{display:block}
 .dlmore{width:100%;margin-top:10px}
+.dlf{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.dlf button{min-height:40px;padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600}
+.dlf button.on{background:var(--sign);color:#fff;border-color:var(--sign)}
+.warn{background:#0E4A8A;color:#fff;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.warnh{font:700 26px/1.1 'Barlow Condensed','Arial Narrow',sans-serif}
+.warn p{margin:0;font-size:16px}
+.warn button{align-self:flex-start;background:#fff;color:#0E4A8A;border:0}
 </style>
 </head>
 <body>
@@ -145,6 +152,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
     <p id="msg" aria-live="polite"></p>
     <p class="note">Google Maps terbuka dengan lapisan Traffic sudah menyala: hijau lancar, oranye ramai, merah padat.</p>
   </section>
+  <section id="floodWarn" class="warn" style="order:1;display:none" role="alert">
+    <div class="warnh">Peringatan banjir</div>
+    <p id="floodTxt"></p>
+    <button id="floodGo">Lihat titik banjir</button>
+  </section>
   <section class="panel" id="dl" style="order:2" aria-live="polite">
     <h2>Pelambatan di setiap jalan</h2>
     <div id="dlKeyBox">
@@ -157,6 +169,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
       <p class="note" id="dlCity"></p>
       <button class="primary" id="dlGo">Muat pelambatan jalan</button>
       <p class="note" id="dlStatus"></p>
+      <div class="dlf" id="dlFilters"></div>
       <div id="dlList"></div>
       <p class="note">Ketuk satu baris untuk melihat lokasinya di peta Google. <button id="dlReset" style="border:0;background:none;padding:0;font-size:14px;text-decoration:underline;color:var(--muted)">Ganti kunci</button></p>
     </div>
@@ -235,7 +248,7 @@ function setTicker(city){
   }
   if(info && info.tip) add('Cuaca:', info.tip);
   t.style.animationDuration = Math.max(25, Math.round(t.scrollWidth / 70)) + 's';
-  curCity = city; document.querySelectorAll('#cities button').forEach(x => { const on = (x.dataset.city || '') === (city || ''); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); renderRoads(); loadWx(city); loadAq(city); renderChart();
+  curCity = city; document.querySelectorAll('#cities button').forEach(x => { const on = (x.dataset.city || '') === (city || ''); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); renderRoads(); loadWx(city); loadAq(city); if(tkKey()) loadDelays(false); renderChart();
 }
 let curCity = null, mode = null;
 const WD = [10,8,6,6,10,22,50,85,92,70,50,48,55,52,50,58,72,92,95,78,55,38,25,15];
@@ -248,7 +261,9 @@ function nowIn(city){
   return { h:parseInt(g('hour'),10), m:parseInt(g('minute'),10), we:['Sat','Sun'].includes(g('weekday')), label: zone === 'Asia/Makassar' ? 'WITA' : 'WIB' };
 }
 let tickerKey = '';
-let dl = null, dlBusy = false, dlSig = '', dlShow = 30;
+let dl = null, dlBusy = false, dlSig = '', dlShow = 30, dlFilter = 'semua';
+const DL_GROUPS = [['macet','Macet',[6]],['kecelakaan','Kecelakaan',[1]],['banjir','Banjir',[11]],['tutup','Ditutup',[7,8]],['kerja','Pekerjaan jalan',[9]],['mogok','Mogok',[14]],['lain','Lainnya',null]];
+const dlGroupOf = c => { for(const g of DL_GROUPS){ if(g[2] && g[2].includes(c)) return g[0]; } return 'lain'; };
 const dlClean = v => (v || '').replace(/["“”]/g, '').trim();
 const DL_CAT = {0:'Gangguan',1:'Kecelakaan',2:'Kabut',3:'Kondisi berbahaya',4:'Hujan',5:'Es',6:'Pelambatan',7:'Lajur ditutup',8:'Jalan ditutup',9:'Pekerjaan jalan',10:'Angin kencang',11:'Banjir',14:'Kendaraan mogok'};
 const DL_MAG = {1:'ringan',2:'sedang',3:'berat'};
@@ -282,26 +297,49 @@ async function loadDelays(force){
     dl = { city, err: (e.message === 'key' || e.message === 'limit') ? e.message : 'net', ts: Date.now() };
   }
   dlBusy = false; $('dlGo').disabled = false; renderDelays();
+  if(tkKey() && (curCity || 'Jakarta') !== city) loadDelays(false);
+}
+function renderFlood(city, a){
+  const el = $('floodWarn');
+  const fl = a && !a.err ? a.items.filter(i => i.cat === 11) : [];
+  if(!fl.length){ el.style.display = 'none'; return; }
+  const names = [...new Set(fl.map(i => dlClean(i.from)).filter(Boolean))].slice(0, 3);
+  $('floodTxt').textContent = fl.length + ' titik banjir tercatat di ' + city + (names.length ? ', antara lain ' + names.join(', ') : '') + '. Hindari genangan dan jangan menerobos air yang tidak jelas kedalamannya.';
+  el.style.display = '';
 }
 function renderDelays(){
   const city = curCity || 'Jakarta', has = !!tkKey();
   $('dlKeyBox').style.display = has ? 'none' : '';
   $('dlMain').style.display = has ? '' : 'none';
   $('dlCity').textContent = 'Area: ' + city + ' (radius sekitar 20 km dari pusat kota)';
+  const a = has && dl && dl.city === city ? dl : null;
+  renderFlood(city, a);
   if(!has){ dlSig = ''; return; }
-  const a = dl && dl.city === city ? dl : null;
-  const sig = city + '|' + (a ? a.ts : 0);
+  const sig = city + '|' + (a ? a.ts : 0) + '|' + dlFilter + '|' + dlShow;
   if(sig === dlSig) return;
   dlSig = sig;
-  const list = $('dlList'); list.innerHTML = '';
+  const list = $('dlList'), fb = $('dlFilters'); list.innerHTML = ''; fb.innerHTML = '';
   if(!a){ $('dlStatus').textContent = 'Ketuk tombol di atas untuk melihat pelambatan di ' + city + '.'; return; }
   if(a.err){
     $('dlStatus').textContent = a.err === 'key' ? 'Kunci ditolak TomTom. Periksa kunci Anda atau ganti kunci.' : a.err === 'limit' ? 'Kuota gratis TomTom sedang habis. Coba lagi nanti.' : 'Gagal mengambil data. Periksa koneksi lalu coba lagi.';
     return;
   }
+  const counts = {}; a.items.forEach(i => { const g = dlGroupOf(i.cat); counts[g] = (counts[g] || 0) + 1; });
+  if(dlFilter !== 'semua' && !counts[dlFilter]) dlFilter = 'semua';
+  const mk = (id, label, n) => {
+    const b = document.createElement('button'); b.className = dlFilter === id ? 'on' : '';
+    b.setAttribute('aria-pressed', dlFilter === id); b.textContent = label + ' ' + n;
+    b.onclick = () => { dlFilter = id; dlShow = 30; dlSig = ''; renderDelays(); };
+    fb.appendChild(b);
+  };
+  if(a.items.length){ mk('semua', 'Semua', a.items.length); DL_GROUPS.forEach(g => { if(counts[g[0]]) mk(g[0], g[1], counts[g[0]]); }); }
+  const rows = dlFilter === 'semua' ? a.items : a.items.filter(i => dlGroupOf(i.cat) === dlFilter);
   const n = new Date(a.ts), hm = pad(n.getHours()) + '.' + pad(n.getMinutes());
-  $('dlStatus').textContent = a.items.length ? a.items.length + ' titik tercatat, diurutkan dari keterlambatan terlama. Diperbarui pukul ' + hm + '.' : 'TomTom tidak mencatat pelambatan di area ini (pukul ' + hm + '). Ini belum tentu berarti semua jalan lancar, cek juga peta Google.';
-  a.items.slice(0, dlShow).forEach(it => {
+  const gl = (DL_GROUPS.find(g => g[0] === dlFilter) || [])[1];
+  $('dlStatus').textContent = !a.items.length ? 'TomTom tidak mencatat pelambatan di area ini (pukul ' + hm + '). Ini belum tentu berarti semua jalan lancar, cek juga peta Google.'
+    : dlFilter === 'semua' ? a.items.length + ' titik tercatat, diurutkan dari keterlambatan terlama. Diperbarui pukul ' + hm + '.'
+    : rows.length + ' titik kategori ' + gl.toLowerCase() + '. Diperbarui pukul ' + hm + '.';
+  rows.slice(0, dlShow).forEach(it => {
     const place = dlClean(it.from) || it.roads[0] || 'ruas jalan tanpa nama', dest = dlClean(it.to);
     const b = document.createElement('button'); b.className = 'dlitem';
     const ico = document.createElement('span'); ico.className = 'dlico'; ico.textContent = '!';
@@ -316,13 +354,14 @@ function renderDelays(){
     if(it.pt) b.onclick = () => window.open(trafficUrl(it.pt[0].toFixed(5), it.pt[1].toFixed(5), 16), '_blank', 'noopener');
     list.appendChild(b);
   });
-  if(a.items.length > dlShow){
+  if(rows.length > dlShow){
     const m = document.createElement('button'); m.className = 'dlmore';
-    m.textContent = 'Tampilkan 30 lagi (sisa ' + (a.items.length - dlShow) + ')';
+    m.textContent = 'Tampilkan 30 lagi (sisa ' + (rows.length - dlShow) + ')';
     m.onclick = () => { dlShow += 30; dlSig = ''; renderDelays(); };
     list.appendChild(m);
   }
 }
+$('floodGo').onclick = () => { dlFilter = 'banjir'; dlShow = 30; dlSig = ''; renderDelays(); $('dl').scrollIntoView(); };
 $('dlSave').onclick = () => {
   const v = $('dlKey').value.trim();
   if(v.length < 20){ $('dlKeyErr').textContent = 'Kunci tampak terlalu pendek. Salin ulang dari akun TomTom Anda.'; return; }
