@@ -93,12 +93,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 .aqticks{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:0 9px}
 #aqTip{margin:0;font-size:16px;font-weight:600}
 #dlKey{width:100%;padding:12px;font:inherit;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-.dlitem{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 4px;font-weight:400;color:var(--ink)}
+.dlitem{flex:none;min-height:0;display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 4px;font-weight:400;color:var(--ink)}
 .dlitem:hover{background:var(--soft)}
 .dlico{flex:none;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700}
 .dlt{font-size:17px;line-height:1.25}
 .dls{font-size:14px;color:var(--muted);margin-top:2px}
-#dlList{max-height:420px;overflow:auto}
+#dlList{display:block}
+.dlmore{width:100%;margin-top:10px}
 </style>
 </head>
 <body>
@@ -156,7 +157,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
       <p class="note" id="dlCity"></p>
       <button class="primary" id="dlGo">Muat pelambatan jalan</button>
       <p class="note" id="dlStatus"></p>
-      <div class="chips" id="dlList"></div>
+      <div id="dlList"></div>
       <p class="note">Ketuk satu baris untuk melihat lokasinya di peta Google. <button id="dlReset" style="border:0;background:none;padding:0;font-size:14px;text-decoration:underline;color:var(--muted)">Ganti kunci</button></p>
     </div>
   </section>
@@ -247,7 +248,8 @@ function nowIn(city){
   return { h:parseInt(g('hour'),10), m:parseInt(g('minute'),10), we:['Sat','Sun'].includes(g('weekday')), label: zone === 'Asia/Makassar' ? 'WITA' : 'WIB' };
 }
 let tickerKey = '';
-let dl = null, dlBusy = false, dlSig = '';
+let dl = null, dlBusy = false, dlSig = '', dlShow = 30;
+const dlClean = v => (v || '').replace(/["“”]/g, '').trim();
 const DL_CAT = {0:'Gangguan',1:'Kecelakaan',2:'Kabut',3:'Kondisi berbahaya',4:'Hujan',5:'Es',6:'Pelambatan',7:'Lajur ditutup',8:'Jalan ditutup',9:'Pekerjaan jalan',10:'Angin kencang',11:'Banjir',14:'Kendaraan mogok'};
 const DL_MAG = {1:'ringan',2:'sedang',3:'berat'};
 function tkKey(){ try{ return localStorage.getItem('tomtomKey') || ''; }catch(e){ return ''; } }
@@ -275,7 +277,7 @@ async function loadDelays(force){
       return { cat: p.iconCategory, mag: p.magnitudeOfDelay, from: p.from, to: p.to, len: p.length, delay: p.delay, roads: p.roadNumbers || [], pt };
     });
     items.sort((a, b) => (b.delay || 0) - (a.delay || 0) || (b.len || 0) - (a.len || 0));
-    dl = { city, items, ts: Date.now() };
+    dl = { city, items, ts: Date.now() }; dlShow = 30;
   }catch(e){
     dl = { city, err: (e.message === 'key' || e.message === 'limit') ? e.message : 'net', ts: Date.now() };
   }
@@ -298,22 +300,28 @@ function renderDelays(){
     return;
   }
   const n = new Date(a.ts), hm = pad(n.getHours()) + '.' + pad(n.getMinutes());
-  $('dlStatus').textContent = a.items.length ? a.items.length + ' titik tercatat. Diperbarui pukul ' + hm + '.' : 'TomTom tidak mencatat pelambatan di area ini (pukul ' + hm + '). Ini belum tentu berarti semua jalan lancar, cek juga peta Google.';
-  a.items.slice(0, 30).forEach(it => {
-    const place = it.from || it.roads[0] || 'ruas jalan tanpa nama';
+  $('dlStatus').textContent = a.items.length ? a.items.length + ' titik tercatat, diurutkan dari keterlambatan terlama. Diperbarui pukul ' + hm + '.' : 'TomTom tidak mencatat pelambatan di area ini (pukul ' + hm + '). Ini belum tentu berarti semua jalan lancar, cek juga peta Google.';
+  a.items.slice(0, dlShow).forEach(it => {
+    const place = dlClean(it.from) || it.roads[0] || 'ruas jalan tanpa nama', dest = dlClean(it.to);
     const b = document.createElement('button'); b.className = 'dlitem';
     const ico = document.createElement('span'); ico.className = 'dlico'; ico.textContent = '!';
     const box = document.createElement('div');
-    const t = document.createElement('div'); t.className = 'dlt'; t.textContent = (DL_CAT[it.cat] || 'Gangguan') + ' di ' + place + (it.to && it.to !== it.from ? ' hingga ' + it.to : '');
+    const t = document.createElement('div'); t.className = 'dlt'; t.textContent = (DL_CAT[it.cat] || 'Gangguan') + ' di ' + place + (dest && dest !== place ? ' hingga ' + dest : '');
     const sub = document.createElement('div'); sub.className = 'dls';
     let txt = it.delay > 0 ? 'Keterlambatan ' + Math.max(1, Math.round(it.delay / 60)) + ' mnt' : 'Keterlambatan belum diketahui';
-    if(it.len) txt += ', panjang ' + (it.len >= 1000 ? (it.len / 1000).toFixed(1).replace('.', ',') + ' km' : it.len + ' m');
+    if(it.len) txt += ', panjang ' + (it.len >= 1000 ? (it.len / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(it.len) + ' m');
     if(DL_MAG[it.mag]) txt += ', tingkat ' + DL_MAG[it.mag];
     sub.textContent = txt;
     box.appendChild(t); box.appendChild(sub); b.appendChild(ico); b.appendChild(box);
     if(it.pt) b.onclick = () => window.open(trafficUrl(it.pt[0].toFixed(5), it.pt[1].toFixed(5), 16), '_blank', 'noopener');
     list.appendChild(b);
   });
+  if(a.items.length > dlShow){
+    const m = document.createElement('button'); m.className = 'dlmore';
+    m.textContent = 'Tampilkan 30 lagi (sisa ' + (a.items.length - dlShow) + ')';
+    m.onclick = () => { dlShow += 30; dlSig = ''; renderDelays(); };
+    list.appendChild(m);
+  }
 }
 $('dlSave').onclick = () => {
   const v = $('dlKey').value.trim();
